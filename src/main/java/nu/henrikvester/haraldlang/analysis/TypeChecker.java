@@ -53,7 +53,7 @@ public class TypeChecker implements StatementVisitor<Void>, ExpressionVisitor<HL
     }
 
     @Override
-    public HLType visitNewExpression(NewExpression newExpression) throws HaraldLangException {
+    public HLType visitNewExpression(NewExpression newExpression) {
         // TODO should checking of constructor arguments be done here?
         return bindings.getType(newExpression.clazz());
     }

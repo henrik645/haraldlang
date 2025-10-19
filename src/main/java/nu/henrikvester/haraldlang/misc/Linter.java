@@ -55,7 +55,7 @@ public class Linter implements StatementVisitor<Void>, ExpressionVisitor<Void>, 
     }
 
     @Override
-    public Void visitVar(Var expr) throws HaraldLangException {
+    public Void visitVar(Var expr) {
         return null;
     }
 

@@ -22,9 +22,6 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     private final IdentityHashMap<Var, VarSlot> use2slot = new IdentityHashMap<>();
     private final IdentityHashMap<Declaration, VarSlot> decl2slot = new IdentityHashMap<>();
 
-    private final IdentityHashMap<TypeUse, HLType> typeUse2type = new IdentityHashMap<>();
-
-
     private final IdentityHashMap<ClassNameUse, ClassDefinition> classUse2classDefinition = new IdentityHashMap<>();
     private final IdentityHashMap<ClassNameUse, HLType> classUse2type = new IdentityHashMap<>();
 
@@ -36,7 +33,7 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     private int nextId = 0;
 
     Bindings getBindings() {
-        return new Bindings(use2slot, decl2slot, typeUse2type, classUse2classDefinition, classUse2type, function2locals);
+        return new Bindings(use2slot, decl2slot, classUse2classDefinition, classUse2type, function2locals);
     }
 
     public Bindings resolve(Program program) throws HaraldLangException {
@@ -127,7 +124,6 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
         scopes.define(declaration.identifier(), slot);
         // add the mapping from this **exact declaration** to the slot so we can find it all the time
         decl2slot.put(declaration, slot);
-        typeUse2type.put(declaration.type(), type);
     }
 
     @Override
