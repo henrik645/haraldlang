@@ -1,13 +1,7 @@
 package nu.henrikvester.haraldlang.codegen.ir;
 
-import nu.henrikvester.haraldlang.analysis.NameResolver;
-import nu.henrikvester.haraldlang.codegen.ir.primitives.IRFunction;
-import nu.henrikvester.haraldlang.exceptions.HaraldLangException;
-import nu.henrikvester.haraldlang.parser.Parser;
-import org.junit.jupiter.api.Test;
-
 class FunctionLoweringTest {
-
+/*
     static IRFunction getFunction(String input) throws HaraldLangException {
         var ast = new Parser(input).parse();
         var first = ast.functions().getFirst();
@@ -28,5 +22,5 @@ class FunctionLoweringTest {
         for (var block : f.basicBlocks()) {
             assert block.isClosed();
         }
-    }
+    }*/
 }

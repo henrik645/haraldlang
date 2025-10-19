@@ -1,12 +1,10 @@
 package nu.henrikvester.haraldlang.codegen.ir;
 
-import nu.henrikvester.haraldlang.analysis.NameResolver;
 import nu.henrikvester.haraldlang.exceptions.HaraldLangException;
-import nu.henrikvester.haraldlang.parser.Parser;
 
 public class CompilerTest {
     public static void main(String[] args) throws HaraldLangException {
-        var input = """
+/*        var input = """
                 fun main() {
                     declare test = 5;
                     for (declare i = 0; i < 10; let i = i + 1;) {
@@ -70,6 +68,6 @@ public class CompilerTest {
 //        for (var e : blocks.entrySet()) {
 //            System.out.println(e.getValue());
 //            System.out.println();
-//        }
+//        }*/
     }
 }

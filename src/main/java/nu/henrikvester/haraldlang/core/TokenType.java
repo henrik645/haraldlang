@@ -10,6 +10,7 @@ public enum TokenType {
     KEYWORD_WHILE,
     KEYWORD_FOR,
     KEYWORD_DECLARE,
+    KEYWORD_CLASS,
 
     // Symbols
     LPAREN,

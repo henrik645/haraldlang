@@ -14,7 +14,13 @@ public class App {
         var input = """
                 fun main() {
                     int i = 5;
-                    for (i = 0; i < 10; i = i + 1;) {
+                    print i;
+                    print i;
+                }
+                
+                class Main {
+                    int i = 5;
+                    fun main() {
                         print i;
                     }
                 }
@@ -22,16 +28,11 @@ public class App {
 
         try {
             var program = new Parser(input).parse();
-            for (var def : program.functions()) {
-                System.out.println("Parsed function: " + def.name() + " with parameters " + def.parameters());
-                var prettyPrinter = new ColorPrettyPrinter(4, ColorSchemes.JETBRAINS);
-                var pretty = def.accept(prettyPrinter);
-                System.out.println("Pretty printed AST:");
-                System.out.println(pretty);
-            }
-            var main = program.functions().stream().filter(f -> f.name().equals("main")).findFirst().orElseThrow(HaraldLangException::noMainFunction);
+            System.out.println("Pretty printed AST:");
+            var prettyPrinter = new ColorPrettyPrinter(4, ColorSchemes.JETBRAINS);
+            System.out.println(prettyPrinter.prettyPrint(program));
 
-            var diags = Linter.lint(main);
+            var diags = Linter.lint(program);
             for (var diag : diags) {
                 System.out.println(diag.colorToString());
                 diag.getLocation().pointOut(input, diag.getMessage());
@@ -41,12 +42,12 @@ public class App {
             }
             
             var nameResolver = new NameResolver();
-            var bindings = nameResolver.resolve(main);
+            var bindings = nameResolver.resolve(program);
             var tc = new TypeChecker(bindings);
-            tc.typeCheck(main);
-            
-            var vm = new HaraldMachine();
-            vm.run(main.body());
+            tc.typeCheck(program);
+
+            var vm = new HaraldMachine(program);
+            vm.run();
         } catch (HaraldLangException e) {
             e.printError(input);
         }

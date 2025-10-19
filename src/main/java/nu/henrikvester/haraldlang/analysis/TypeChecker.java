@@ -1,6 +1,8 @@
 package nu.henrikvester.haraldlang.analysis;
 
 import lombok.RequiredArgsConstructor;
+import nu.henrikvester.haraldlang.ast.Program;
+import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.statements.*;
@@ -15,9 +17,25 @@ import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
 public class TypeChecker implements StatementVisitor<Void>, ExpressionVisitor<HLType> {
     private final Bindings bindings;
 
+    public void typeCheck(Program program) throws HaraldLangException {
+        for (var classDefinition : program.classes()) {
+            typeCheck(classDefinition);
+        }
+    }
+
     public void typeCheck(FunctionDefinition functionDefinition) throws HaraldLangException {
         functionDefinition.body().accept(this);
         // TODO: type check function return type
+    }
+
+    public void typeCheck(ClassDefinition classDefinition) throws HaraldLangException {
+        for (var memberVariable : classDefinition.memberVariables()) {
+            // TODO
+        }
+
+        for (var method : classDefinition.memberMethods()) {
+            typeCheck(method);
+        }
     }
 
     @Override

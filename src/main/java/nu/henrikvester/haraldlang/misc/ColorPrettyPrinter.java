@@ -1,5 +1,7 @@
 package nu.henrikvester.haraldlang.misc;
 
+import nu.henrikvester.haraldlang.ast.Program;
+import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
 import nu.henrikvester.haraldlang.ast.definitions.DefinitionVisitor;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
@@ -133,6 +135,35 @@ public class ColorPrettyPrinter implements StatementVisitor<String>, ExpressionV
             paramList.add(cs.variable().colorize(param.accept(this)));
         }
         var paramStr = paramList.isEmpty() ? "" : String.join(", ", paramList);
-        return cs.keyword().colorize("fun ") + cs.function().colorize(functionDefinition.name()) + "(" + paramStr + ") " + functionDefinition.body().accept(this);
+        return indentation() + cs.keyword().colorize("fun ") + cs.function().colorize(functionDefinition.name()) + "(" + paramStr + ") " + functionDefinition.body().accept(this);
+    }
+
+    @Override
+    public String visitClassDefinition(ClassDefinition classDefinition) throws HaraldLangException {
+        var lines = new ArrayList<String>();
+        lines.add(cs.keyword().colorize("class ") + classDefinition.name() + " {");
+        indent();
+        var memberVariableStrings = new ArrayList<String>();
+        for (var memberVariable : classDefinition.memberVariables()) {
+            memberVariableStrings.add(memberVariable.accept(this));
+        }
+        lines.add(String.join("\n", memberVariableStrings));
+        for (var method : classDefinition.memberMethods()) {
+            lines.add(method.accept(this));
+        }
+        dedent();
+        lines.add("}");
+        return String.join("\n\n", lines);
+    }
+
+    public String prettyPrint(Program program) throws HaraldLangException {
+        var lines = new ArrayList<String>();
+        for (var classDef : program.classes()) {
+            lines.add(classDef.accept(this));
+        }
+        for (var function : program.functions()) {
+            lines.add(function.accept(this));
+        }
+        return String.join("\n\n", lines);
     }
 }

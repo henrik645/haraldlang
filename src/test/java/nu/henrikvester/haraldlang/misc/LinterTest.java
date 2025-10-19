@@ -20,10 +20,7 @@ class LinterTest {
                 """;
 
         var res = new Parser(input).parse();
-        var main = res.functions().getFirst();
-
-        var diags = Linter.lint(main);
-
+        var diags = Linter.lint(res);
         diags.stream().filter(diag -> diag.getCode() == DiagnosticCode.SUSPICIOUS_FOR_LOOP_UPDATE_STATEMENT).findFirst().orElseThrow();
     }
 

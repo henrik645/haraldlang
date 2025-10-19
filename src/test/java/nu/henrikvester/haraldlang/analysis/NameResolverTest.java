@@ -1,5 +1,7 @@
 package nu.henrikvester.haraldlang.analysis;
 
+import lombok.SneakyThrows;
+import nu.henrikvester.haraldlang.ast.Program;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.LiteralExpression;
 import nu.henrikvester.haraldlang.ast.expressions.TypeUse;
@@ -12,6 +14,7 @@ import nu.henrikvester.haraldlang.codegen.ir.VarSlot;
 import nu.henrikvester.haraldlang.core.SourceLocation;
 import nu.henrikvester.haraldlang.exceptions.CompilerException;
 import nu.henrikvester.haraldlang.exceptions.HaraldLangException;
+import nu.henrikvester.haraldlang.misc.MainMethodFinder;
 import nu.henrikvester.haraldlang.parser.Parser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,9 +26,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class NameResolverTest {
     private NameResolver nr;
 
-    private FunctionDefinition getFirst(String input) throws HaraldLangException {
-        var ast = new Parser(input).parse();
-        return ast.functions().getFirst();
+    private Program parse(String input) throws HaraldLangException {
+        return new Parser(input).parse();
+    }
+
+    @SneakyThrows
+    private FunctionDefinition getFirst(Program program) {
+        return MainMethodFinder.findMainFunction(program);
     }
 
     @BeforeEach
@@ -40,7 +47,7 @@ class NameResolverTest {
 
     @Test
     void nameResolver_throwsOnUndeclaredAssignment() throws HaraldLangException {
-        var main = getFirst("""
+        var main = parse("""
                 fun main() {
                     x = 5;
                 }
@@ -50,7 +57,7 @@ class NameResolverTest {
 
     @Test
     void nameResolver_throwsOnUndeclaredUse() throws HaraldLangException {
-        var main = getFirst("""
+        var main = parse("""
                 fun main() {
                     print x;
                 }
@@ -60,7 +67,7 @@ class NameResolverTest {
 
     @Test
     void nameResolver_throwsOnUndefinedTypeUse() throws HaraldLangException {
-        var main = getFirst("""
+        var main = parse("""
                 fun main() {
                     hejsan x = 5;
                 }
@@ -71,12 +78,14 @@ class NameResolverTest {
 
     @Test
     void nameResolver_handlesSimpleCase() throws HaraldLangException {
-        var main = getFirst("""
+        var p = parse("""
                 fun main() {
                     int x = 5;
                 }
                 """);
-        var b = nr.resolve(main);
+        var b = nr.resolve(p);
+
+        var main = getFirst(p);
 
         assertEquals(1, b.locals(main).size());
         assertTrue(varSlotsContain(b.locals(main), "x", 1));
@@ -84,12 +93,13 @@ class NameResolverTest {
 
     @Test
     void nameResolver_canRedeclareLocal() throws HaraldLangException {
-        var main = getFirst("""
+        var p = parse("""
                 fun main(boolean x) {
                     int x = 5;
                 }
                 """);
-        var b = nr.resolve(main);
+        var b = nr.resolve(p);
+        var main = getFirst(p);
 
         assertEquals(2, b.locals(main).size());
         assertTrue(varSlotsContain(b.locals(main), "x", 2));
@@ -97,12 +107,14 @@ class NameResolverTest {
 
     @Test
     void nameResolver_letDoesNotRedeclare() throws HaraldLangException {
-        var main = getFirst("""
+        var p = parse("""
                 fun main(int x) {
                     x = 5;
                 }
                 """);
-        var b = nr.resolve(main);
+        var b = nr.resolve(p);
+
+        var main = getFirst(p);
 
         assertEquals(1, b.locals(main).size());
         assertTrue(varSlotsContain(b.locals(main), "x", 1));
@@ -125,7 +137,10 @@ class NameResolverTest {
                 new PrintStatement(firstDeclarationUse)
         ), SourceLocation.NONE), SourceLocation.NONE);
 
-        var b = nr.resolve(main);
+        var program = new Program(List.of(), List.of(main));
+
+        nr.resolve(program);
+        var b = nr.getBindings();
 
         assertEquals(2, b.locals(main).size());
         assertTrue(varSlotsContain(b.locals(main), "x", 2));
@@ -154,7 +169,10 @@ class NameResolverTest {
                 new PrintStatement(firstUse)
         ), SourceLocation.NONE), SourceLocation.NONE);
 
-        var b = nr.resolve(main);
+        var program = new Program(List.of(), List.of(main));
+
+        nr.resolve(program);
+        var b = nr.getBindings();
 
         assertEquals(1, b.locals(main).size());
         assertTrue(varSlotsContain(b.locals(main), "x", 1));

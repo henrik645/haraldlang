@@ -1,17 +1,21 @@
 package nu.henrikvester.haraldlang.vm;
 
+import nu.henrikvester.haraldlang.analysis.Bindings;
 import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.lvalue.LValueVisitor;
 import nu.henrikvester.haraldlang.ast.statements.*;
+import nu.henrikvester.haraldlang.codegen.ir.VarSlot;
 import nu.henrikvester.haraldlang.exceptions.HaraldLangException;
 import nu.henrikvester.haraldlang.exceptions.HaraldMachineException;
 import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
 
 class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LValueVisitor<Word> {
+    private final Bindings bindings;
     private final Environment environment;
 
-    public Interpreter(Environment environment) {
+    public Interpreter(Environment environment, Bindings bindings) {
         this.environment = environment;
+        this.bindings = bindings;
     }
 
     @Override
@@ -40,8 +44,18 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
         } else {
             value = null;
         }
-        environment.set(declaration.identifier(), value);
+        var slot = bindings.slot(declaration); // should always be present since NameResolver adds slots for all declarations
+        environment.set(slot, value);
         return null;
+    }
+
+    boolean isDeclared(Var var) {
+        try {
+            bindings.slot(var);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
     
     @Override
@@ -50,10 +64,11 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
         if (!(stmt.lvalue() instanceof Var var)) {
             throw new NotImplementedException();
         }
-        if (!environment.isDeclared(var.identifier())) {
+        if (!isDeclared(var)) {
             throw HaraldMachineException.undefinedVariable(stmt.lvalue());
         }
-        environment.set(var.identifier(), stmt.value().accept(this));
+        var slot = bindings.slot(var);
+        environment.set(slot, stmt.value().accept(this));
         return null;
     }
 
@@ -104,10 +119,14 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
 
     @Override
     public Word visitVar(Var var) throws HaraldLangException {
-        if (!environment.isDeclared(var.identifier())) {
+        VarSlot slot;
+        try {
+            slot = bindings.slot(var);
+        } catch (IllegalArgumentException e) {
             throw HaraldMachineException.undefinedVariable(var);
         }
-        var ret = environment.get(var.identifier());
+
+        var ret = environment.get(slot);
         if (ret == null) {
             throw HaraldMachineException.uninitializedVariable(var);
         }

@@ -1,5 +1,7 @@
 package nu.henrikvester.haraldlang.analysis;
 
+import nu.henrikvester.haraldlang.ast.Program;
+import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.lvalue.LValueVisitor;
@@ -27,13 +29,46 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     private final Map<FunctionDefinition, List<VarSlot>> function2locals = new HashMap<>();
     private int nextId = 0;
 
-    public Bindings resolve(FunctionDefinition functionDefinition) throws HaraldLangException {
-        enter();
+    Bindings getBindings() {
+        return new Bindings(use2slot, decl2slot, function2locals);
+    }
 
+    public Bindings resolve(Program program) throws HaraldLangException {
+        enter();
         // Add base types to the type scope.
         assert this.typeScopes.peek() != null;
         this.typeScopes.peek().putAll(BaseTypes.getBaseTypes());
-        
+
+        for (var classDef : program.classes()) {
+            resolve(classDef);
+        }
+
+        for (var function : program.functions()) {
+            resolve(function);
+        }
+
+        exit();
+
+        return getBindings();
+    }
+
+    void resolve(ClassDefinition classDefinition) throws HaraldLangException {
+        enter();
+
+        for (var memberVariable : classDefinition.memberVariables()) {
+            newVarSlot(memberVariable);
+        }
+
+        for (var memberMethod : classDefinition.memberMethods()) {
+            resolve(memberMethod);
+        }
+
+        exit();
+    }
+
+    void resolve(FunctionDefinition functionDefinition) throws HaraldLangException {
+        enter();
+
         for (var param : functionDefinition.parameters()) {
             newVarSlot(param);
         }
@@ -41,8 +76,6 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
         var locals = new LinkedHashSet<>(decl2slot.values());
         function2locals.put(functionDefinition, List.copyOf(locals));
         exit();
-
-        return new Bindings(use2slot, decl2slot, function2locals);
     }
 
     private void enter() {

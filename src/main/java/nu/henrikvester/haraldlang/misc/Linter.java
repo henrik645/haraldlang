@@ -1,5 +1,8 @@
 package nu.henrikvester.haraldlang.misc;
 
+import nu.henrikvester.haraldlang.ast.Program;
+import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
+import nu.henrikvester.haraldlang.ast.definitions.DefinitionVisitor;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.statements.*;
@@ -12,13 +15,18 @@ import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Linter implements StatementVisitor<Void>, ExpressionVisitor<Void> {
+public class Linter implements StatementVisitor<Void>, ExpressionVisitor<Void>, DefinitionVisitor<Void> {
     private final List<Diagnostic> diagnostics = new ArrayList<>();
 
-    public static List<Diagnostic> lint(FunctionDefinition functionDefinition) {
+    public static List<Diagnostic> lint(Program program) {
         try {
             var linter = new Linter();
-            functionDefinition.body().accept(linter);
+            for (var classDefinition : program.classes()) {
+                classDefinition.accept(linter);
+            }
+            for (var function : program.functions()) {
+                function.accept(linter);
+            }
             return linter.diagnostics;
         } catch (HaraldLangException e) {
             throw new RuntimeException("Linting should not throw HaraldLangExceptions", e);
@@ -75,7 +83,9 @@ public class Linter implements StatementVisitor<Void>, ExpressionVisitor<Void> {
 
     @Override
     public Void visitDeclaration(Declaration declaration) throws HaraldLangException {
-        declaration.expression().accept(this);
+        if (declaration.expression() != null) {
+            declaration.expression().accept(this);
+        }
         return null;
     }
 
@@ -110,6 +120,23 @@ public class Linter implements StatementVisitor<Void>, ExpressionVisitor<Void> {
     public Void visitWhileStatement(WhileStatement stmt) throws HaraldLangException {
         stmt.condition().accept(this);
         stmt.body().accept(this);
+        return null;
+    }
+
+    @Override
+    public Void visitFunctionDefinition(FunctionDefinition functionDefinition) throws HaraldLangException {
+        functionDefinition.body().accept(this);
+        return null;
+    }
+
+    @Override
+    public Void visitClassDefinition(ClassDefinition classDefinition) throws HaraldLangException {
+        for (var memberVariable : classDefinition.memberVariables()) {
+            memberVariable.accept(this);
+        }
+        for (var memberMethod : classDefinition.memberMethods()) {
+            memberMethod.accept(this);
+        }
         return null;
     }
 }

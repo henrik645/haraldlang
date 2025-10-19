@@ -1,6 +1,7 @@
 package nu.henrikvester.haraldlang.parser;
 
 import nu.henrikvester.haraldlang.ast.Program;
+import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.statements.*;
@@ -75,11 +76,59 @@ public class Parser {
     }
 
     public Program parse() throws ParserException {
+        List<ClassDefinition> classes = new ArrayList<>();
         List<FunctionDefinition> functions = new ArrayList<>();
         for (var next = peek(); next.type() != TokenType.EOF; next = peek()) {
-            functions.add(parseFunction());
+            switch (next.type()) {
+                case KEYWORD_CLASS -> classes.add(parseClassDefinition());
+                case KEYWORD_FUN -> functions.add(parseFunction());
+                default ->
+                        throw ParserException.unexpectedToken("class or function", next.type().name(), next.location());
+            }
         }
-        return new Program(functions);
+        return new Program(classes, functions);
+    }
+
+    private ClassDefinition parseClassDefinition() throws ParserException {
+        var memberVariables = new ArrayList<Declaration>();
+        var memberMethods = new ArrayList<FunctionDefinition>();
+
+        var kw = parseExact(TokenType.KEYWORD_CLASS);
+        var name = parseIdentifier();
+
+        parseExact(TokenType.LBRACE);
+
+        outer:
+        while (true) {
+            var nextToken = peek();
+            switch (nextToken.type()) {
+                case KEYWORD_FUN -> memberMethods.add(parseFunction());
+                case IDENTIFIER -> {
+                    var type = parseTypeUsage();
+                    var variable = parseVariable();
+                    Declaration declaration;
+                    var equals = peek();
+                    if (equals.type() == TokenType.EQUALS) {
+                        pop(); // pop '='
+                        var expression = parseExpression();
+                        declaration = new Declaration(type, variable.identifier(), expression, variable.location());
+                    } else {
+                        declaration = new Declaration(type, variable.identifier(), null, variable.location());
+                    }
+                    parseExact(TokenType.SEMICOLON);
+                    memberVariables.add(declaration);
+                }
+                case RBRACE -> {
+                    break outer;
+                }
+                default ->
+                        throw ParserException.unexpectedToken("member variable or method", nextToken.type().name(), nextToken.location());
+            }
+        }
+
+        parseExact(TokenType.RBRACE);
+
+        return new ClassDefinition(name, memberVariables, memberMethods, kw.location());
     }
 
     private FunctionDefinition parseFunction() throws ParserException {
@@ -121,15 +170,15 @@ public class Parser {
                 // int x = 2;
 
                 var ident = pop();
-                var anotherIdent = peek();
-                if (anotherIdent.type() == TokenType.LPAREN) { // method call
+                var afterIdent = peek();
+                if (afterIdent.type() == TokenType.LPAREN) { // method call
                     throw new NotImplementedException("Method calls");
-                } else if (anotherIdent.type() == TokenType.EQUALS) { // variable assignment
+                } else if (afterIdent.type() == TokenType.EQUALS) { // variable assignment
                     parseExact(TokenType.EQUALS);
                     var expression = parseExpression();
                     parseExact(TokenType.SEMICOLON);
                     return new Assignment(new Var(ident.lexeme(), ident.location()), expression);
-                } else if (anotherIdent.type() == TokenType.IDENTIFIER) { // variable declaration
+                } else if (afterIdent.type() == TokenType.IDENTIFIER) { // variable declaration
                     var varName = parseVariable();
                     var typeUse = new TypeUse(ident.lexeme(), ident.location());
                     var equals = peek();
@@ -222,6 +271,14 @@ public class Parser {
         var exp = parseExpression();
         parseExact(TokenType.SEMICOLON);
         return new LiftedExpressionStatement(exp);
+    }
+
+    private String parseIdentifier() throws ParserException {
+        var token = pop();
+        if (token.type() != TokenType.IDENTIFIER) {
+            throw ParserException.unexpectedToken("identifier", token.type().name(), token.location());
+        }
+        return token.lexeme();
     }
 
     private Var parseVariable() throws ParserException {

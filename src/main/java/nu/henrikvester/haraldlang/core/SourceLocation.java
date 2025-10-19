@@ -13,6 +13,7 @@ public record SourceLocation(int line, int column) {
     }
 
     public void pointOut(String code, String message, int context) {
+        if (!this.isValid()) return;
         final String ANSI_RED = "\u001B[31m";
         final String ANSI_RESET = "\u001B[0m";
 
@@ -23,11 +24,9 @@ public record SourceLocation(int line, int column) {
         var pointer = " ".repeat(this.column + indentation) + "^";
         for (int i = startRange; i <= endRange; i++) {
             System.err.printf("%s%3d %s%n", i == this.line ? ANSI_RED : "", i + 1, lines[i]); // +1 to convert 0-based to 1-based line number
-            if (this.isValid()) {
-                if (i == this.line) { // point to the error line
-                    var messageLine = message == null ? "" : "----- " + message;
-                    System.err.println(pointer + messageLine + ANSI_RESET);
-                }
+            if (i == this.line) { // point to the error line
+                var messageLine = message == null ? "" : "----- " + message;
+                System.err.println(pointer + messageLine + ANSI_RESET);
             }
         }
     }

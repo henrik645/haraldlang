@@ -1,5 +1,6 @@
 package nu.henrikvester.haraldlang.misc;
 
+import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
 import nu.henrikvester.haraldlang.ast.definitions.DefinitionVisitor;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
@@ -130,5 +131,22 @@ public class PrettyPrinter implements StatementVisitor<String>, ExpressionVisito
         }
         var paramStr = paramList.isEmpty() ? "" : String.join(", ", paramList);
         return "fun " + functionDefinition.name() + "(" + paramStr + ") " + functionDefinition.body().accept(this);
+    }
+
+    @Override
+    public String visitClassDefinition(ClassDefinition classDefinition) throws HaraldLangException {
+        var lines = new ArrayList<String>();
+        lines.add("class " + classDefinition.name() + " {");
+        indent();
+        for (var memberVariable : classDefinition.memberVariables()) {
+            memberVariable.accept(this);
+        }
+        lines.add("");
+        for (var method : classDefinition.memberMethods()) {
+            method.accept(this);
+        }
+        dedent();
+        lines.add("}");
+        return String.join("\n", lines);
     }
 }
