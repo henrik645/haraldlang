@@ -8,8 +8,12 @@ import nu.henrikvester.haraldlang.codegen.ir.VarSlot;
 import nu.henrikvester.haraldlang.exceptions.HaraldLangException;
 import nu.henrikvester.haraldlang.exceptions.HaraldMachineException;
 import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
+import nu.henrikvester.haraldlang.vm.values.HLBoolValue;
+import nu.henrikvester.haraldlang.vm.values.HLInstance;
+import nu.henrikvester.haraldlang.vm.values.HLIntValue;
+import nu.henrikvester.haraldlang.vm.values.HLValue;
 
-class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LValueVisitor<Word> {
+class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<HLValue>, LValueVisitor<HLValue> {
     private final Bindings bindings;
     private final Environment environment;
 
@@ -18,10 +22,17 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
         this.bindings = bindings;
     }
 
+    private boolean evaluateBoolean(Expression expr) throws HaraldLangException {
+        if (!(expr.accept(this) instanceof HLBoolValue(boolean value))) {
+            throw HaraldMachineException.impossible("expression " + expr + " is expected to always be bool according to previous type-checking", expr.getLocation());
+        }
+        return value;
+    }
+
     @Override
     public Void visitForLoopStatement(ForLoopStatement stmt) throws HaraldLangException {
         stmt.initial().accept(this);
-        while (stmt.condition().accept(this).isTruthy()) {
+        while (evaluateBoolean(stmt.condition())) {
             stmt.body().accept(this);
             stmt.update().accept(this);
         }
@@ -38,7 +49,7 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
 
     @Override
     public Void visitDeclaration(Declaration declaration) throws HaraldLangException {
-        Word value;
+        HLValue value;
         if (declaration.expression() != null) {
             value = declaration.expression().accept(this);
         } else {
@@ -74,7 +85,7 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
 
     @Override
     public Void visitIfStatement(IfStatement stmt) throws HaraldLangException {
-        if (stmt.condition().accept(this).isTruthy()) {
+        if (evaluateBoolean(stmt.condition())) {
             stmt.thenBody().accept(this);
         } else if (stmt.elseBody() != null) {
             stmt.elseBody().accept(this);
@@ -96,29 +107,29 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
 
     @Override
     public Void visitWhileStatement(WhileStatement stmt) throws HaraldLangException {
-        while (stmt.condition().accept(this).isTruthy()) {
+        while (evaluateBoolean(stmt.condition())) {
             stmt.body().accept(this);
         }
         return null;
     }
 
     @Override
-    public Word visitAddressOfExpression(AddressOfExpression expr) {
+    public HLValue visitAddressOfExpression(AddressOfExpression expr) {
         throw new NotImplementedException();
     }
 
     @Override
-    public Word visitLiteralExpression(LiteralExpression expr) {
-        return new Word(expr.value());
+    public HLValue visitLiteralExpression(LiteralExpression expr) {
+        return new HLIntValue(expr.value());
     }
 
     @Override
-    public Word visitBinaryExpression(BinaryExpression expr) throws HaraldLangException {
+    public HLValue visitBinaryExpression(BinaryExpression expr) throws HaraldLangException {
         return expr.op().apply(expr.left().accept(this), expr.right().accept(this));
     }
 
     @Override
-    public Word visitVar(Var var) throws HaraldLangException {
+    public HLValue visitVar(Var var) throws HaraldLangException {
         VarSlot slot;
         try {
             slot = bindings.slot(var);
@@ -134,8 +145,8 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
     }
 
     @Override
-    public Word visitNewExpression(NewExpression newExpression) throws HaraldLangException {
-        // TODO
-        throw new NotImplementedException();
+    public HLValue visitNewExpression(NewExpression newExpression) {
+        // TODO find right constructor, initialize fields
+        return new HLInstance(newExpression.clazz());
     }
 }

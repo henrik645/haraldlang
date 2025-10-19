@@ -5,7 +5,7 @@ import nu.henrikvester.haraldlang.core.SourceLocation;
 public class HaraldLangException extends Exception {
     private final SourceLocation location;
 
-    public HaraldLangException(String message, SourceLocation location) {
+    protected HaraldLangException(String message, SourceLocation location) {
         super(message);
         this.location = location;
     }

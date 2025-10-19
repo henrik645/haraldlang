@@ -13,7 +13,8 @@ public class App {
     public static void main(String[] args) {
         var input = """
                 fun main() {
-                    Test test;
+                    Test test = new Test();
+                    print test;
                 }
                 
                 class Test {

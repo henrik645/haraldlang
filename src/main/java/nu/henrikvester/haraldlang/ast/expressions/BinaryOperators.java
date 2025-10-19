@@ -4,23 +4,14 @@ import nu.henrikvester.haraldlang.ast.types.HLBool;
 import nu.henrikvester.haraldlang.ast.types.HLInt;
 import nu.henrikvester.haraldlang.ast.types.HLType;
 import nu.henrikvester.haraldlang.core.TokenType;
-import nu.henrikvester.haraldlang.vm.Word;
+import nu.henrikvester.haraldlang.vm.values.HLBoolValue;
+import nu.henrikvester.haraldlang.vm.values.HLIntValue;
 
 public class BinaryOperators {
-    public static final BinaryOperator plus = new BinaryOperator() {
+    public static final BinaryOperator plus = new IntBinaryOperator() {
         @Override
-        public Word apply(Word left, Word right) {
-            return new Word(left.value() + right.value());
-        }
-
-        @Override
-        public HLType leftType() {
-            return new HLInt();
-        }
-
-        @Override
-        public HLType rightType() {
-            return new HLInt();
+        public HLIntValue apply(int left, int right) {
+            return new HLIntValue(left + right);
         }
 
         @Override
@@ -32,27 +23,12 @@ public class BinaryOperators {
         public String symbol() {
             return "+";
         }
-
-        @Override
-        public String toString() {
-            return symbol();
-        }
     };
 
-    public static final BinaryOperator minus = new BinaryOperator() {
+    public static final BinaryOperator minus = new IntBinaryOperator() {
         @Override
-        public Word apply(Word left, Word right) {
-            return new Word(left.value() - right.value());
-        }
-
-        @Override
-        public HLType leftType() {
-            return new HLInt();
-        }
-
-        @Override
-        public HLType rightType() {
-            return new HLInt();
+        public HLIntValue apply(int left, int right) {
+            return new HLIntValue(left - right);
         }
 
         @Override
@@ -64,27 +40,12 @@ public class BinaryOperators {
         public String symbol() {
             return "-";
         }
-
-        @Override
-        public String toString() {
-            return symbol();
-        }
     };
 
-    public static final BinaryOperator greaterThan = new BinaryOperator() {
+    public static final BinaryOperator greaterThan = new IntBinaryOperator() {
         @Override
-        public Word apply(Word left, Word right) {
-            return Word.ofBoolean(left.value() > right.value());
-        }
-
-        @Override
-        public HLType leftType() {
-            return new HLInt();
-        }
-
-        @Override
-        public HLType rightType() {
-            return new HLInt();
+        public HLBoolValue apply(int left, int right) {
+            return new HLBoolValue(left > right);
         }
 
         @Override
@@ -96,17 +57,12 @@ public class BinaryOperators {
         public String symbol() {
             return ">";
         }
-
-        @Override
-        public String toString() {
-            return symbol();
-        }
     };
 
-    public static final BinaryOperator greaterThanOrEqual = new BinaryOperator() {
+    public static final BinaryOperator greaterThanOrEqual = new IntBinaryOperator() {
         @Override
-        public Word apply(Word left, Word right) {
-            return Word.ofBoolean(left.value() >= right.value());
+        public HLBoolValue apply(int left, int right) {
+            return new HLBoolValue(left >= right);
         }
 
         @Override
@@ -115,40 +71,15 @@ public class BinaryOperators {
         }
 
         @Override
-        public String toString() {
-            return symbol();
-        }
-
-        @Override
-        public HLType leftType() {
-            return new HLInt();
-        }
-
-        @Override
-        public HLType rightType() {
-            return new HLInt();
-        }
-
-        @Override
         public HLType resultType() {
             return new HLBool();
         }
     };
 
-    public static final BinaryOperator lesserThan = new BinaryOperator() {
+    public static final BinaryOperator lesserThan = new IntBinaryOperator() {
         @Override
-        public Word apply(Word left, Word right) {
-            return Word.ofBoolean(left.value() < right.value());
-        }
-
-        @Override
-        public HLType leftType() {
-            return new HLInt();
-        }
-
-        @Override
-        public HLType rightType() {
-            return new HLInt();
+        public HLBoolValue apply(int left, int right) {
+            return new HLBoolValue(left < right);
         }
 
         @Override
@@ -160,27 +91,12 @@ public class BinaryOperators {
         public String symbol() {
             return "<";
         }
-
-        @Override
-        public String toString() {
-            return symbol();
-        }
     };
 
-    public static final BinaryOperator lesserThanOrEqual = new BinaryOperator() {
+    public static final BinaryOperator lesserThanOrEqual = new IntBinaryOperator() {
         @Override
-        public Word apply(Word left, Word right) {
-            return Word.ofBoolean(left.value() <= right.value());
-        }
-
-        @Override
-        public HLType leftType() {
-            return new HLInt();
-        }
-
-        @Override
-        public HLType rightType() {
-            return new HLInt();
+        public HLBoolValue apply(int left, int right) {
+            return new HLBoolValue(left <= right);
         }
 
         @Override
@@ -193,27 +109,12 @@ public class BinaryOperators {
         public String symbol() {
             return "<=";
         }
-
-        @Override
-        public String toString() {
-            return symbol();
-        }
     };
 
-    public static final BinaryOperator equal = new BinaryOperator() {
+    public static final BinaryOperator equal = new IntBinaryOperator() {
         @Override
-        public Word apply(Word left, Word right) {
-            return Word.ofBoolean(left.value() == right.value());
-        }
-
-        @Override
-        public HLType leftType() {
-            return new HLInt();
-        }
-
-        @Override
-        public HLType rightType() {
-            return new HLInt();
+        public HLBoolValue apply(int left, int right) {
+            return new HLBoolValue(left == right);
         }
 
         @Override
@@ -225,27 +126,12 @@ public class BinaryOperators {
         public String symbol() {
             return "==";
         }
-
-        @Override
-        public String toString() {
-            return symbol();
-        }
     };
 
-    public static final BinaryOperator notEqual = new BinaryOperator() {
+    public static final BinaryOperator notEqual = new IntBinaryOperator() {
         @Override
-        public Word apply(Word left, Word right) {
-            return Word.ofBoolean(left.value() != right.value());
-        }
-
-        @Override
-        public HLType leftType() {
-            return new HLInt();
-        }
-
-        @Override
-        public HLType rightType() {
-            return new HLInt();
+        public HLBoolValue apply(int left, int right) {
+            return new HLBoolValue(left != right);
         }
 
         @Override
@@ -256,11 +142,6 @@ public class BinaryOperators {
         @Override
         public String symbol() {
             return "!=";
-        }
-
-        @Override
-        public String toString() {
-            return symbol();
         }
     };
 

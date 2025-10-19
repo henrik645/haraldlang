@@ -11,6 +11,7 @@ public enum TokenType {
     KEYWORD_FOR,
     KEYWORD_DECLARE,
     KEYWORD_CLASS,
+    KEYWORD_NEW,
 
     // Symbols
     LPAREN,

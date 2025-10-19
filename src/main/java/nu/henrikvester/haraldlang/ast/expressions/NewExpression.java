@@ -8,7 +8,8 @@ import java.util.List;
 /**
  * An object instantiation expression.
  */
-public record NewExpression(ClassNameUse clazz, List<Expression> constructorArguments) implements Expression {
+public record NewExpression(ClassNameUse clazz, List<Expression> constructorArguments,
+                            SourceLocation location) implements Expression {
     @Override
     public <R> R accept(ExpressionVisitor<R> visitor) throws HaraldLangException {
         return visitor.visitNewExpression(this);
@@ -16,6 +17,6 @@ public record NewExpression(ClassNameUse clazz, List<Expression> constructorArgu
 
     @Override
     public SourceLocation getLocation() {
-        return null;
+        return location;
     }
 }

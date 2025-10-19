@@ -48,7 +48,7 @@ public class Parser {
         tokens.push(token);
     }
 
-    private Expression parseExpression() throws ParserException {
+    Expression parseExpression() throws ParserException {
         var token = pop();
 
         Expression left;
@@ -61,6 +61,10 @@ public class Parser {
                 case ASTERISK -> throw ParserException.notImplementedYet("Dereference operator", token.location());
                 case NUMBER -> new LiteralExpression(Integer.parseInt(token.lexeme()), token.location());
                 case IDENTIFIER -> new Var(token.lexeme(), token.location());
+                case KEYWORD_NEW -> {
+                    pushBack(token); // push it so that parseNewExpression can find the 'new' keyword
+                    yield parseNewExpression();
+                }
                 default -> throw ParserException.unexpectedToken("expression", token.type().name(), token.location());
             };
         }
@@ -271,6 +275,24 @@ public class Parser {
         var exp = parseExpression();
         parseExact(TokenType.SEMICOLON);
         return new LiftedExpressionStatement(exp);
+    }
+
+    private NewExpression parseNewExpression() throws ParserException {
+        var kw = parseExact(TokenType.KEYWORD_NEW);
+        var classNameToken = peek();
+        var className = parseIdentifier();
+        parseExact(TokenType.LPAREN);
+        var arguments = new ArrayList<Expression>();
+        while (peek().type() != TokenType.RPAREN) {
+            arguments.add(parseExpression());
+            if (peek().type() != TokenType.COMMA) {
+                break;
+            } else {
+                parseExact(TokenType.COMMA);
+            }
+        }
+        parseExact(TokenType.RPAREN);
+        return new NewExpression(new ClassNameUse(className, classNameToken.location()), arguments, kw.location());
     }
 
     private String parseIdentifier() throws ParserException {

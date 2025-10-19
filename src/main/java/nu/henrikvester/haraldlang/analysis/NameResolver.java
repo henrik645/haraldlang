@@ -26,6 +26,7 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
 
 
     private final IdentityHashMap<ClassNameUse, ClassDefinition> classUse2classDefinition = new IdentityHashMap<>();
+    private final IdentityHashMap<ClassNameUse, HLType> classUse2type = new IdentityHashMap<>();
 
     private final IdentityHashMap<FunctionNameUse, FunctionDefinition> functionUse2functionDefinition = new IdentityHashMap<>();
 
@@ -35,7 +36,7 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     private int nextId = 0;
 
     Bindings getBindings() {
-        return new Bindings(use2slot, decl2slot, typeUse2type, classUse2classDefinition, function2locals);
+        return new Bindings(use2slot, decl2slot, typeUse2type, classUse2classDefinition, classUse2type, function2locals);
     }
 
     public Bindings resolve(Program program) throws HaraldLangException {
@@ -89,6 +90,8 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
         var classDef = scopes.lookupClass(use.name());
         if (classDef == null) throw CompilerException.undeclaredClass(use);
         classUse2classDefinition.put(use, classDef);
+        var classType = scopes.lookupType(use.name());
+        classUse2type.put(use, classType);
         return null;
     }
 

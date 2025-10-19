@@ -74,7 +74,7 @@ public class ColorPrettyPrinter implements StatementVisitor<String>, ExpressionV
         for (var arg : newExpression.constructorArguments()) {
             argList.add(arg.accept(this));
         }
-        return cs.keyword().colorize("new ") + newExpression.clazz().name() + "(" + String.join(", ", argList) + ");";
+        return cs.keyword().colorize("new ") + newExpression.clazz().name() + "(" + String.join(", ", argList) + ")";
     }
 
     @Override

@@ -22,11 +22,13 @@ public final class Bindings {
     private final Map<FunctionDefinition, List<VarSlot>> function2locals;
     private final IdentityHashMap<TypeUse, HLType> typeUse2type;
     private final IdentityHashMap<ClassNameUse, ClassDefinition> classUse2classDefinition;
+    private final IdentityHashMap<ClassNameUse, HLType> classUse2type;
 
     Bindings(IdentityHashMap<Var, VarSlot> use2slot,
              IdentityHashMap<Declaration, VarSlot> decl2slot,
              IdentityHashMap<TypeUse, HLType> typeUse2type,
              IdentityHashMap<ClassNameUse, ClassDefinition> classUse2classDefinition,
+             IdentityHashMap<ClassNameUse, HLType> classUse2type,
              Map<FunctionDefinition, List<VarSlot>> function2locals
     ) {
         this.use2slot = new IdentityHashMap<>(use2slot);
@@ -34,6 +36,7 @@ public final class Bindings {
         this.function2locals = Map.copyOf(function2locals);
         this.typeUse2type = new IdentityHashMap<>(typeUse2type);
         this.classUse2classDefinition = new IdentityHashMap<>(classUse2classDefinition);
+        this.classUse2type = new IdentityHashMap<>(classUse2type);
     }
 
     public VarSlot slot(Var use) {
@@ -48,6 +51,10 @@ public final class Bindings {
         return s;
     }
 
+    public HLType getType(ClassNameUse classNameUse) {
+        return classUse2type.get(classNameUse);
+    }
+    
     public List<VarSlot> locals(FunctionDefinition functionDefinition) {
         return function2locals.getOrDefault(functionDefinition, List.of());
     }

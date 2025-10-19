@@ -16,4 +16,8 @@ public class HaraldMachineException extends HaraldLangException {
     public static HaraldLangException uninitializedVariable(Var var) {
         return new HaraldMachineException("`" + var.identifier() + "` is not initialized", var.location());
     }
+
+    public static HaraldLangException impossible(String whyThisShouldNeverHappen, SourceLocation location) {
+        return new HaraldMachineException("Impossible: " + whyThisShouldNeverHappen, location);
+    }
 }

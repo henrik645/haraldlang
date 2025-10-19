@@ -25,6 +25,7 @@ class IdentifierAndKeywordGobbler implements Gobbler {
             case "for" -> TokenType.KEYWORD_FOR;
             case "declare" -> TokenType.KEYWORD_DECLARE;
             case "class" -> TokenType.KEYWORD_CLASS;
+            case "new" -> TokenType.KEYWORD_NEW;
             default -> TokenType.IDENTIFIER;
         };
     }
