@@ -1,0 +1,4 @@
+Different kinds of types:
+- Primitive (int, boolean, void)
+- Class types (all class definitions)
+- Union types (one of a known, limited selection of types)
