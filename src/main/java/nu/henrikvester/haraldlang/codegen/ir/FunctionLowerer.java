@@ -43,6 +43,12 @@ public class FunctionLowerer implements StatementVisitor<Void>, ExpressionVisito
     }
 
     @Override
+    public IRValue visitNewExpression(NewExpression newExpression) throws HaraldLangException {
+        throw new NotImplementedException();
+//        return null;
+    }
+
+    @Override
     public Void visitForLoopStatement(ForLoopStatement stmt) throws HaraldLangException {
         var conditionLabel = b.newLabel("for_cond");
         var bodyLabel = b.newLabel("for_body");

@@ -60,6 +60,15 @@ public class Linter implements StatementVisitor<Void>, ExpressionVisitor<Void>, 
     }
 
     @Override
+    public Void visitNewExpression(NewExpression newExpression) throws HaraldLangException {
+        for (var arg : newExpression.constructorArguments()) {
+            arg.accept(this);
+        }
+
+        return null;
+    }
+
+    @Override
     public Void visitForLoopStatement(ForLoopStatement stmt) throws HaraldLangException {
         stmt.initial().accept(this);
         stmt.condition().accept(this);

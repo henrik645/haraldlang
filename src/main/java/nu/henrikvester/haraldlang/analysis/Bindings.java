@@ -1,8 +1,12 @@
 package nu.henrikvester.haraldlang.analysis;
 
+import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
+import nu.henrikvester.haraldlang.ast.expressions.ClassNameUse;
+import nu.henrikvester.haraldlang.ast.expressions.TypeUse;
 import nu.henrikvester.haraldlang.ast.expressions.Var;
 import nu.henrikvester.haraldlang.ast.statements.Declaration;
+import nu.henrikvester.haraldlang.ast.types.HLType;
 import nu.henrikvester.haraldlang.codegen.ir.VarSlot;
 
 import java.util.IdentityHashMap;
@@ -16,14 +20,20 @@ public final class Bindings {
     private final IdentityHashMap<Var, VarSlot> use2slot;
     private final IdentityHashMap<Declaration, VarSlot> decl2slot;
     private final Map<FunctionDefinition, List<VarSlot>> function2locals;
+    private final IdentityHashMap<TypeUse, HLType> typeUse2type;
+    private final IdentityHashMap<ClassNameUse, ClassDefinition> classUse2classDefinition;
 
     Bindings(IdentityHashMap<Var, VarSlot> use2slot,
              IdentityHashMap<Declaration, VarSlot> decl2slot,
+             IdentityHashMap<TypeUse, HLType> typeUse2type,
+             IdentityHashMap<ClassNameUse, ClassDefinition> classUse2classDefinition,
              Map<FunctionDefinition, List<VarSlot>> function2locals
     ) {
         this.use2slot = new IdentityHashMap<>(use2slot);
         this.decl2slot = new IdentityHashMap<>(decl2slot);
         this.function2locals = Map.copyOf(function2locals);
+        this.typeUse2type = new IdentityHashMap<>(typeUse2type);
+        this.classUse2classDefinition = new IdentityHashMap<>(classUse2classDefinition);
     }
 
     public VarSlot slot(Var use) {

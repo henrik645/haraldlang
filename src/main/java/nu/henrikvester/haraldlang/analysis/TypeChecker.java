@@ -3,6 +3,7 @@ package nu.henrikvester.haraldlang.analysis;
 import lombok.RequiredArgsConstructor;
 import nu.henrikvester.haraldlang.ast.Program;
 import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
+import nu.henrikvester.haraldlang.ast.definitions.DefinitionVisitor;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.statements.*;
@@ -14,27 +15,17 @@ import nu.henrikvester.haraldlang.exceptions.HaraldLangException;
 import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
 
 @RequiredArgsConstructor
-public class TypeChecker implements StatementVisitor<Void>, ExpressionVisitor<HLType> {
+public class TypeChecker implements StatementVisitor<Void>, ExpressionVisitor<HLType>, DefinitionVisitor<Void> {
     private final Bindings bindings;
 
+    // TODO should programs be definitions that can be visited?
     public void typeCheck(Program program) throws HaraldLangException {
         for (var classDefinition : program.classes()) {
-            typeCheck(classDefinition);
-        }
-    }
-
-    public void typeCheck(FunctionDefinition functionDefinition) throws HaraldLangException {
-        functionDefinition.body().accept(this);
-        // TODO: type check function return type
-    }
-
-    public void typeCheck(ClassDefinition classDefinition) throws HaraldLangException {
-        for (var memberVariable : classDefinition.memberVariables()) {
-            // TODO
+            classDefinition.accept(this);
         }
 
-        for (var method : classDefinition.memberMethods()) {
-            typeCheck(method);
+        for (var function : program.functions()) {
+            function.accept(this);
         }
     }
 
@@ -59,6 +50,13 @@ public class TypeChecker implements StatementVisitor<Void>, ExpressionVisitor<HL
     @Override
     public HLType visitVar(Var expr) {
         return bindings.slot(expr).type();
+    }
+
+    @Override
+    public HLType visitNewExpression(NewExpression newExpression) throws HaraldLangException {
+        // TODO should checking of constructor arguments be done here?
+        throw new NotImplementedException();
+//        return null;
     }
 
     private void assertType(HLType expected, Expression expr) throws HaraldLangException {
@@ -128,6 +126,26 @@ public class TypeChecker implements StatementVisitor<Void>, ExpressionVisitor<HL
     public Void visitWhileStatement(WhileStatement stmt) throws HaraldLangException {
         assertType(new HLBool(), stmt.condition());
         stmt.body().accept(this);
+        return null;
+    }
+
+    @Override
+    public Void visitFunctionDefinition(FunctionDefinition functionDefinition) throws HaraldLangException {
+        functionDefinition.body().accept(this);
+        // TODO: type check function return type
+        return null;
+    }
+
+    @Override
+    public Void visitClassDefinition(ClassDefinition classDefinition) throws HaraldLangException {
+        for (var memberVariable : classDefinition.memberVariables()) {
+            memberVariable.accept(this);
+        }
+
+        for (var memberMethod : classDefinition.memberMethods()) {
+            memberMethod.accept(this);
+        }
+
         return null;
     }
 }

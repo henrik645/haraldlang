@@ -69,6 +69,15 @@ public class ColorPrettyPrinter implements StatementVisitor<String>, ExpressionV
     }
 
     @Override
+    public String visitNewExpression(NewExpression newExpression) throws HaraldLangException {
+        var argList = new ArrayList<String>();
+        for (var arg : newExpression.constructorArguments()) {
+            argList.add(arg.accept(this));
+        }
+        return cs.keyword().colorize("new ") + newExpression.clazz().name() + "(" + String.join(", ", argList) + ");";
+    }
+
+    @Override
     public String visitForLoopStatement(ForLoopStatement stmt) throws HaraldLangException {
         var prefix = indentation() + cs.keyword().colorize("for") + " (";
         saveCurrentIndentation(); // don't want indentation inside the for loop header

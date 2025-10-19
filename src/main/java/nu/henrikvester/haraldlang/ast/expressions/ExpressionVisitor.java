@@ -10,4 +10,6 @@ public interface ExpressionVisitor<R> {
     R visitBinaryExpression(BinaryExpression expr) throws HaraldLangException;
 
     R visitVar(Var expr) throws HaraldLangException;
+
+    R visitNewExpression(NewExpression newExpression) throws HaraldLangException;
 }

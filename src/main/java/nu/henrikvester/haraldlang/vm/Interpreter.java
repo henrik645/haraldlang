@@ -132,4 +132,10 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<Word>, LV
         }
         return ret;
     }
+
+    @Override
+    public Word visitNewExpression(NewExpression newExpression) throws HaraldLangException {
+        // TODO
+        throw new NotImplementedException();
+    }
 }

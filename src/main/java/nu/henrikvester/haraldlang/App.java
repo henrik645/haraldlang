@@ -13,15 +13,12 @@ public class App {
     public static void main(String[] args) {
         var input = """
                 fun main() {
-                    int i = 5;
-                    print i;
-                    print i;
+                    Test test;
                 }
                 
-                class Main {
-                    int i = 5;
-                    fun main() {
-                        print i;
+                class Test {
+                    fun foo() {
+                        print 5;
                     }
                 }
                 """;

@@ -2,11 +2,12 @@ package nu.henrikvester.haraldlang.analysis;
 
 import nu.henrikvester.haraldlang.ast.Program;
 import nu.henrikvester.haraldlang.ast.definitions.ClassDefinition;
+import nu.henrikvester.haraldlang.ast.definitions.DefinitionVisitor;
 import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.lvalue.LValueVisitor;
 import nu.henrikvester.haraldlang.ast.statements.*;
-import nu.henrikvester.haraldlang.ast.types.BaseTypes;
+import nu.henrikvester.haraldlang.ast.types.HLClassType;
 import nu.henrikvester.haraldlang.ast.types.HLType;
 import nu.henrikvester.haraldlang.codegen.ir.VarSlot;
 import nu.henrikvester.haraldlang.exceptions.CompilerException;
@@ -15,103 +16,43 @@ import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
 
 import java.util.*;
 
-public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<Void>, LValueVisitor<Void> {
-    // Ephemeral -- during resolution, we pop and push scopes as we enter and exit blocks
-    private final Deque<Map<String, VarSlot>> scopes = new ArrayDeque<>();
-    private final Deque<Map<String, HLType>> typeScopes = new ArrayDeque<>();
+public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<Void>, LValueVisitor<Void>, DefinitionVisitor<Void> {
+    private final Scopes scopes = new Scopes();
     
-    // Maps from **exact** identifier expressions to the variable slots they refer to
     private final IdentityHashMap<Var, VarSlot> use2slot = new IdentityHashMap<>();
-    // Maps from **exact** declarations to the variable slots they introduce
     private final IdentityHashMap<Declaration, VarSlot> decl2slot = new IdentityHashMap<>();
+
+    private final IdentityHashMap<TypeUse, HLType> typeUse2type = new IdentityHashMap<>();
+
+
+    private final IdentityHashMap<ClassNameUse, ClassDefinition> classUse2classDefinition = new IdentityHashMap<>();
+
+    private final IdentityHashMap<FunctionNameUse, FunctionDefinition> functionUse2functionDefinition = new IdentityHashMap<>();
 
     // Maps from a function definition to a list of var slots for the function's parameters and variables declared in the function body
     private final Map<FunctionDefinition, List<VarSlot>> function2locals = new HashMap<>();
+
     private int nextId = 0;
 
     Bindings getBindings() {
-        return new Bindings(use2slot, decl2slot, function2locals);
+        return new Bindings(use2slot, decl2slot, typeUse2type, classUse2classDefinition, function2locals);
     }
 
     public Bindings resolve(Program program) throws HaraldLangException {
-        enter();
-        // Add base types to the type scope.
-        assert this.typeScopes.peek() != null;
-        this.typeScopes.peek().putAll(BaseTypes.getBaseTypes());
+        scopes.enter();
+        scopes.defineBaseTypes();
 
         for (var classDef : program.classes()) {
-            resolve(classDef);
+            classDef.accept(this);
         }
 
         for (var function : program.functions()) {
-            resolve(function);
+            function.accept(this);
         }
 
-        exit();
+        scopes.exit();
 
         return getBindings();
-    }
-
-    void resolve(ClassDefinition classDefinition) throws HaraldLangException {
-        enter();
-
-        for (var memberVariable : classDefinition.memberVariables()) {
-            newVarSlot(memberVariable);
-        }
-
-        for (var memberMethod : classDefinition.memberMethods()) {
-            resolve(memberMethod);
-        }
-
-        exit();
-    }
-
-    void resolve(FunctionDefinition functionDefinition) throws HaraldLangException {
-        enter();
-
-        for (var param : functionDefinition.parameters()) {
-            newVarSlot(param);
-        }
-        functionDefinition.body().accept(this);
-        var locals = new LinkedHashSet<>(decl2slot.values());
-        function2locals.put(functionDefinition, List.copyOf(locals));
-        exit();
-    }
-
-    private void enter() {
-        scopes.push(new HashMap<>());
-        typeScopes.push(new HashMap<>());
-    }
-
-    private void exit() {
-        scopes.pop();
-        typeScopes.pop();
-    }
-
-    private VarSlot lookup(String identifier) {
-        for (Map<String, VarSlot> scope : scopes) {
-            if (scope.containsKey(identifier)) {
-                return scope.get(identifier);
-            }
-        }
-        return null;
-    }
-
-    private HLType lookupType(String identifier) {
-        for (var typeScope : typeScopes) {
-            if (typeScope.containsKey(identifier)) {
-                return typeScope.get(identifier);
-            }
-        }
-        return null;
-    }
-
-    private Map<String, VarSlot> currentScope() {
-        Map<String, VarSlot> ret = scopes.peek();
-        if (ret == null) {
-            throw new IllegalStateException("No current scope");
-        }
-        return ret;
     }
 
     @Override
@@ -135,7 +76,7 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     @Override
     public Void visitVar(Var expr) throws CompilerException {
         // get the slot for this identifier **at the current scope**
-        VarSlot slot = lookup(expr.identifier());
+        VarSlot slot = scopes.lookupVariable(expr.identifier());
         if (slot == null) throw CompilerException.undeclaredVariable(expr);
         // store the mapping from this **exact expression** to the slot
         use2slot.put(expr, slot);
@@ -143,37 +84,47 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     }
 
     @Override
+    public Void visitNewExpression(NewExpression newExpression) throws CompilerException {
+        var use = newExpression.clazz();
+        var classDef = scopes.lookupClass(use.name());
+        if (classDef == null) throw CompilerException.undeclaredClass(use);
+        classUse2classDefinition.put(use, classDef);
+        return null;
+    }
+
+    @Override
     public Void visitForLoopStatement(ForLoopStatement stmt) throws HaraldLangException {
-        enter();
+        scopes.enter();
         stmt.initial().accept(this);
         stmt.condition().accept(this);
         stmt.body().accept(this);
         stmt.update().accept(this); // make sure update comes after so we don't get away with declaring variables in the update
-        exit();
+        scopes.exit();
         return null;
     }
 
     @Override
     public Void visitBlockStatement(BlockStatement stmt) throws HaraldLangException {
-        enter();
+        scopes.enter();
         for (var s : stmt.statements()) {
             s.accept(this);
         }
-        exit();
+        scopes.exit();
         return null;
     }
 
     private void newVarSlot(Declaration declaration) throws CompilerException {
-        var type = lookupType(declaration.type().typeName());
+        var type = scopes.lookupType(declaration.type().typeName());
         if (type == null) {
-            throw CompilerException.unknownType(declaration.type().typeName(), declaration.type().location());
+            throw CompilerException.unknownType(declaration.type());
         }
         // create a new var slot to represent this variable
         var slot = new VarSlot(nextId++, declaration.identifier(), type);
         // add it to the current scope so we can find it **in the current scope**
-        currentScope().put(declaration.identifier(), slot);
+        scopes.define(declaration.identifier(), slot);
         // add the mapping from this **exact declaration** to the slot so we can find it all the time
         decl2slot.put(declaration, slot);
+        typeUse2type.put(declaration.type(), type);
     }
 
     @Override
@@ -198,13 +149,13 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     @Override
     public Void visitIfStatement(IfStatement stmt) throws HaraldLangException {
         stmt.condition().accept(this);
-        enter();
+        scopes.enter();
         stmt.thenBody().accept(this);
-        exit();
+        scopes.exit();
         if (stmt.elseBody() != null) {
-            enter();
+            scopes.enter();
             stmt.elseBody().accept(this);
-            exit();
+            scopes.exit();
         }
         return null;
     }
@@ -224,9 +175,49 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     @Override
     public Void visitWhileStatement(WhileStatement stmt) throws HaraldLangException {
         stmt.condition().accept(this);
-        enter();
+        scopes.enter();
         stmt.body().accept(this);
-        exit();
+        scopes.exit();
+        return null;
+    }
+
+    @Override
+    public Void visitFunctionDefinition(FunctionDefinition functionDefinition) throws HaraldLangException {
+        // The function is visible in the outer scope, not just in the function itself.
+        scopes.define(functionDefinition.name(), functionDefinition);
+
+        scopes.enter();
+        for (var param : functionDefinition.parameters()) {
+            param.accept(this);
+        }
+        functionDefinition.body().accept(this);
+
+        var locals = new LinkedHashSet<>(decl2slot.values());
+        function2locals.put(functionDefinition, List.copyOf(locals));
+
+        scopes.exit();
+
+        return null;
+    }
+
+    @Override
+    public Void visitClassDefinition(ClassDefinition classDefinition) throws HaraldLangException {
+        // The class is visible in the outer scope, not just in the class itself.
+        scopes.define(classDefinition.name(), classDefinition);
+        scopes.define(classDefinition.name(), new HLClassType(classDefinition.name()));
+
+        scopes.enter();
+
+        for (var memberVariable : classDefinition.memberVariables()) {
+            memberVariable.accept(this);
+        }
+
+        for (var memberMethod : classDefinition.memberMethods()) {
+            memberMethod.accept(this);
+        }
+
+        scopes.exit();
+
         return null;
     }
 }
