@@ -1,0 +1,89 @@
+class Location {
+    get int line;
+    get int col;
+
+    implements HasLocation {
+        Location getLocation() return this;
+    }
+}
+
+interface HasLocation {
+    Location getLocation();
+}
+
+class AddExp {
+    get Expression left;
+    get Expression right;
+
+    implements HasLocation {
+        Location getLocation() return left.getLocation();
+    }
+}
+
+class LiteralExp implements HasLocation {
+    get int value;
+    get Location location;
+
+    implement HasLocation by location;
+}
+
+type Expression = AddExp | LiteralExp;
+ensure Expression implements HasLocation;
+
+class PrintStatement {
+    get Expression expr;
+    get Location location;
+
+    implements HasLocation by location;
+}
+
+class LiftedLiteralStatement {
+    get Expression expr;
+
+    implements HasLocation by expr;
+}
+
+flag NotFound;
+
+class Environment {
+    Stack<Map<String, Value>> variables;
+
+    void enterScope() variables.push(new Map<>());
+    void exitScope() variables.pop();
+
+    void setVariable(String name, Value value)
+        variables.peek().put(name, value);
+
+    Value readVariable(String name) flags (NotFound) {
+        foreach (var scope in variables) {
+            return scope.get(name);
+            handle (NotFound) by continue;
+        }
+        return NotFound;
+    }
+}
+
+class Interpreter {
+    Environment environment;
+
+    void execute(PrintStatement printStatement) {
+        var value = evaluate(printStatement.expression);
+        System.out.println("[OUTPUT] " + value);
+    }
+
+    void execute(LiftedLiteralStatement lifted) {
+        evaluate(lifted.expression);
+    }
+
+    Value evaluate(AddStatement addStmt) {
+        var left = evaluate(addStmt.left);
+        var right = evaluate(addStmt.right);
+        ensure (left is Number and right is Number)
+            else throw NotImpossible;
+        return new Number(left.value + right.value);
+    }
+
+    Value evaluate(LiteralExp literal) {
+        return literal.value;
+    }
+}

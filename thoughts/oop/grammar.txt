@@ -1,0 +1,101 @@
+ClassDeclaration := 'class' Identifier LBRACE ClassBody RBRACE
+
+Identifier := [a-zA-Z_][a-zA-Z0-9_]*
+
+ClassBody := ClassDefinition*
+
+ClassDefinition :=
+    MemberVariable
+    MethodDefinition
+    ImplementsDefinition
+
+InterfaceDefinition := 'interface' Identifier LBRACE InterfaceBody RBRACE
+
+InterfaceBody := MethodSignature*
+
+MethodSignature := TypeUse Identifier ParameterList ['flags' FlagList] ';'
+
+MemberVariable := [MemberVariableModifiers] TypeUse Identifier;
+
+TypeName := Identifier
+
+TypeUse := Identifier ['<' TypeParamList '>']
+
+TypeParamList := CommaList(TypeName)
+
+MethodDefinition := TypeUse Identifier ParameterList ['flags' FlagList] Statement;
+
+ImplementsDefinition :=
+    | 'implements' Identifier 'by' Expression ';'
+    | 'implements' Identifier LBRACE MethodDefinition* RBRACE
+
+ParameterList := CommaList(Parameter)
+
+Parameter := TypeUse Identifier
+
+FlagList := LPAREN IdentifierList RPAREN
+
+IdentifierList := CommaList(Identifier)
+
+Statement :=
+    | LiftedExpression
+    | MethodCall
+    | ForEachLoop
+    | WhileLoop
+    | IfStatement
+    | HandleStatement
+    | Assignment
+    | Declaration
+    | ReturnStatement
+    | EnsureStatement
+    | ThrowStatement
+    | NewStatement
+
+LiftedExpression := Expression
+
+MethodCall := Identifier LPAREN ExpressionList RPAREN ';'
+
+ExpressionList := CommaList(Expression)
+
+Expression :=
+    | Literal
+    | VariableName
+    | FieldAccess
+
+Literal :=
+    | NUMBER_LITERAL
+    | STRING_LITERAL
+
+VariableName := Identifier
+
+HandleStatement := 'handle' LPAREN FlagList RPAREN 'by' Statement ';'
+
+AssignmentTarget :=
+    | FieldAccess
+    | Identifier
+
+Assignment := AssignmentTarget '=' Expression ';'
+
+Declaration := SimpleDeclaration ['=' Expression] ';'
+
+SimpleDeclaration :=
+    | TypeName Identifier
+    | 'var' Identifier
+
+ForEachLoop := 'foreach' LPAREN SimpleDeclaration 'in' Expression RPAREN Statement
+
+WhileLoop := 'while' LPAREN Expression RPAREN Statement
+
+IfStatement := 'if' LPAREN Expression RPAREN Statement ['else' Statement]
+
+ReturnStatement := 'return' [Expression] ';'
+
+EnsureStatement := 'ensure' LPAREN Expression RPAREN ['else' Statement] ';'
+
+ThrowStatement := 'throw' Expression ';'
+
+NewStatement := 'new' ClassName LPAREN ExpressionList RPAREN ';'
+
+ClassName := TypeUseIdentifier
+
+FieldAccess := Expression '.' Identifier;
