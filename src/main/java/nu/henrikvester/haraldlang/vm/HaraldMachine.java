@@ -6,21 +6,21 @@ import nu.henrikvester.haraldlang.ast.Program;
 import nu.henrikvester.haraldlang.exceptions.HaraldLangException;
 import nu.henrikvester.haraldlang.misc.MainMethodFinder;
 
+import java.util.List;
+
 public class HaraldMachine {
     private final Program program;
-    private final Environment environment = new Environment();
     private final Interpreter interpreter;
-    private final Bindings bindings;
 
     public HaraldMachine(Program program) throws HaraldLangException {
         this.program = program;
         var nr = new NameResolver();
-        this.bindings = nr.resolve(program);
-        this.interpreter = new Interpreter(environment, bindings);
+        Bindings bindings = nr.resolve(program);
+        this.interpreter = new Interpreter(bindings);
     }
 
     public void run() throws HaraldLangException {
         var mainMethod = MainMethodFinder.findMainFunction(program);
-        mainMethod.body().accept(interpreter);
+        interpreter.visitFunctionCall(mainMethod, List.of());
     }
 }

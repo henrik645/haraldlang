@@ -15,6 +15,7 @@ import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
 import java.util.ArrayList;
 import java.util.List;
 
+// TODO check statically for uninitialized variables (not sure if here or name resolver or type checker)
 public class Linter implements StatementVisitor<Void>, ExpressionVisitor<Void>, DefinitionVisitor<Void> {
     private final List<Diagnostic> diagnostics = new ArrayList<>();
 
@@ -65,6 +66,11 @@ public class Linter implements StatementVisitor<Void>, ExpressionVisitor<Void>, 
             arg.accept(this);
         }
 
+        return null;
+    }
+
+    @Override
+    public Void visitFunctionCall(FunctionCall functionCall) {
         return null;
     }
 

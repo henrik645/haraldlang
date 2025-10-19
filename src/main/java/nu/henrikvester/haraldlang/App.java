@@ -13,13 +13,20 @@ public class App {
     public static void main(String[] args) {
         var input = """
                 fun main() {
+                    bar(5);
                     Test test = new Test();
-                    print test;
+                    # test.foo();
                 }
                 
                 class Test {
                     fun foo() {
-                        print 5;
+                        print 42;
+                    }
+                }
+                
+                fun bar(int times) {
+                    for (int i = 1; i <= times; i = i + 1;) {
+                        print i;
                     }
                 }
                 """;

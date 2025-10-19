@@ -1,6 +1,7 @@
 package nu.henrikvester.haraldlang.vm;
 
 import nu.henrikvester.haraldlang.analysis.Bindings;
+import nu.henrikvester.haraldlang.ast.definitions.FunctionDefinition;
 import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.lvalue.LValueVisitor;
 import nu.henrikvester.haraldlang.ast.statements.*;
@@ -8,17 +9,15 @@ import nu.henrikvester.haraldlang.codegen.ir.VarSlot;
 import nu.henrikvester.haraldlang.exceptions.HaraldLangException;
 import nu.henrikvester.haraldlang.exceptions.HaraldMachineException;
 import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
-import nu.henrikvester.haraldlang.vm.values.HLBoolValue;
-import nu.henrikvester.haraldlang.vm.values.HLInstance;
-import nu.henrikvester.haraldlang.vm.values.HLIntValue;
-import nu.henrikvester.haraldlang.vm.values.HLValue;
+import nu.henrikvester.haraldlang.vm.values.*;
+
+import java.util.List;
 
 class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<HLValue>, LValueVisitor<HLValue> {
     private final Bindings bindings;
-    private final Environment environment;
+    private final CallStack callStack = new CallStack();
 
-    public Interpreter(Environment environment, Bindings bindings) {
-        this.environment = environment;
+    public Interpreter(Bindings bindings) {
         this.bindings = bindings;
     }
 
@@ -56,7 +55,7 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<HLValue>,
             value = null;
         }
         var slot = bindings.slot(declaration); // should always be present since NameResolver adds slots for all declarations
-        environment.set(slot, value);
+        callStack.set(slot, value);
         return null;
     }
 
@@ -79,7 +78,7 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<HLValue>,
             throw HaraldMachineException.undefinedVariable(stmt.lvalue());
         }
         var slot = bindings.slot(var);
-        environment.set(slot, stmt.value().accept(this));
+        callStack.set(slot, stmt.value().accept(this));
         return null;
     }
 
@@ -137,7 +136,7 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<HLValue>,
             throw HaraldMachineException.undefinedVariable(var);
         }
 
-        var ret = environment.get(slot);
+        var ret = callStack.get(slot);
         if (ret == null) {
             throw HaraldMachineException.uninitializedVariable(var);
         }
@@ -148,5 +147,25 @@ class Interpreter implements StatementVisitor<Void>, ExpressionVisitor<HLValue>,
     public HLValue visitNewExpression(NewExpression newExpression) {
         // TODO find right constructor, initialize fields
         return new HLInstance(newExpression.clazz());
+    }
+
+    public HLValue visitFunctionCall(FunctionDefinition functionDefinition, List<Expression> arguments) throws HaraldLangException {
+        callStack.newFrame();
+        for (int i = 0; i < functionDefinition.parameters().size(); i++) {
+            var arg = arguments.get(i);
+            var parameter = functionDefinition.parameters().get(i);
+            // intern arg
+            var argValue = arg.accept(this);
+            callStack.set(bindings.slot(parameter), argValue);
+        }
+        functionDefinition.body().accept(this);
+        callStack.popFrame();
+        return new HLUnit(); // TODO change this to actual return value. WHEN: we have return statements
+    }
+
+    @Override
+    public HLValue visitFunctionCall(FunctionCall functionCall) throws HaraldLangException {
+        var functionDefinition = bindings.getFunctionDefinition(functionCall.function());
+        return visitFunctionCall(functionDefinition, functionCall.arguments());
     }
 }

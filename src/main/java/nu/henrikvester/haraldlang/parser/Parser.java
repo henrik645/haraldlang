@@ -7,7 +7,6 @@ import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.statements.*;
 import nu.henrikvester.haraldlang.core.Token;
 import nu.henrikvester.haraldlang.core.TokenType;
-import nu.henrikvester.haraldlang.exceptions.NotImplementedException;
 import nu.henrikvester.haraldlang.exceptions.ParserException;
 import nu.henrikvester.haraldlang.exceptions.TokenizerException;
 import nu.henrikvester.haraldlang.tokenizer.Tokenizer;
@@ -60,7 +59,25 @@ public class Parser {
                 case AMPERSAND -> new AddressOfExpression(parseVariable(), token.location());
                 case ASTERISK -> throw ParserException.notImplementedYet("Dereference operator", token.location());
                 case NUMBER -> new LiteralExpression(Integer.parseInt(token.lexeme()), token.location());
-                case IDENTIFIER -> new Var(token.lexeme(), token.location());
+                case IDENTIFIER -> {
+                    var next = peek();
+                    if (next.type() == TokenType.LPAREN) { // method call
+                        pop();
+                        var arguments = new ArrayList<Expression>();
+                        while (peek().type() != TokenType.RPAREN) {
+                            arguments.add(parseExpression());
+                            if (peek().type() != TokenType.COMMA) {
+                                break;
+                            } else {
+                                parseExact(TokenType.COMMA);
+                            }
+                        }
+                        parseExact(TokenType.RPAREN);
+                        yield new FunctionCall(new FunctionNameUse(token.lexeme(), token.location()), arguments, token.location());
+                    }
+
+                    yield new Var(token.lexeme(), token.location());
+                }
                 case KEYWORD_NEW -> {
                     pushBack(token); // push it so that parseNewExpression can find the 'new' keyword
                     yield parseNewExpression();
@@ -167,7 +184,7 @@ public class Parser {
         var next = peek();
         switch (next.type()) {
             case IDENTIFIER -> {
-                // either a lifted variable expression, a function call, a variable assignment, or a variable declaration
+                // either a lifted variable expression (includes function calls), a variable assignment, or a variable declaration
                 // x
                 // method()
                 // x = 2
@@ -175,9 +192,7 @@ public class Parser {
 
                 var ident = pop();
                 var afterIdent = peek();
-                if (afterIdent.type() == TokenType.LPAREN) { // method call
-                    throw new NotImplementedException("Method calls");
-                } else if (afterIdent.type() == TokenType.EQUALS) { // variable assignment
+                if (afterIdent.type() == TokenType.EQUALS) { // variable assignment
                     parseExact(TokenType.EQUALS);
                     var expression = parseExpression();
                     parseExact(TokenType.SEMICOLON);

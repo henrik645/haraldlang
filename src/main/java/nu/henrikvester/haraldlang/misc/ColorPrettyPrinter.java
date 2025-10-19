@@ -78,6 +78,15 @@ public class ColorPrettyPrinter implements StatementVisitor<String>, ExpressionV
     }
 
     @Override
+    public String visitFunctionCall(FunctionCall functionCall) throws HaraldLangException {
+        var argList = new ArrayList<String>();
+        for (var arg : functionCall.arguments()) {
+            argList.add(arg.accept(this));
+        }
+        return cs.function().colorize(functionCall.function().name()) + "(" + String.join(", ", argList) + ")";
+    }
+
+    @Override
     public String visitForLoopStatement(ForLoopStatement stmt) throws HaraldLangException {
         var prefix = indentation() + cs.keyword().colorize("for") + " (";
         saveCurrentIndentation(); // don't want indentation inside the for loop header

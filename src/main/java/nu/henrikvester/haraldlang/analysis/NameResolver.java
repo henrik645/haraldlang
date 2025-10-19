@@ -33,12 +33,25 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
     private int nextId = 0;
 
     Bindings getBindings() {
-        return new Bindings(use2slot, decl2slot, classUse2classDefinition, classUse2type, function2locals);
+        return new Bindings(use2slot, decl2slot, classUse2classDefinition, classUse2type, function2locals, functionUse2functionDefinition);
     }
 
     public Bindings resolve(Program program) throws HaraldLangException {
         scopes.enter();
         scopes.defineBaseTypes();
+
+        // First, define all the classes and functions.
+
+        for (var classDef : program.classes()) {
+            scopes.define(classDef.name(), classDef);
+            scopes.define(classDef.name(), new HLClassType(classDef.name()));
+        }
+
+        for (var function : program.functions()) {
+            scopes.define(function.name(), function);
+        }
+
+        // Then, we resolve their bodies.
 
         for (var classDef : program.classes()) {
             classDef.accept(this);
@@ -89,6 +102,16 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
         classUse2classDefinition.put(use, classDef);
         var classType = scopes.lookupType(use.name());
         classUse2type.put(use, classType);
+        return null;
+    }
+
+    @Override
+    public Void visitFunctionCall(FunctionCall functionCall) throws HaraldLangException {
+        var functionDefinition = scopes.lookupFunction(functionCall.function().name());
+        functionUse2functionDefinition.put(functionCall.function(), functionDefinition);
+        for (var arg : functionCall.arguments()) {
+            arg.accept(this);
+        }
         return null;
     }
 
@@ -182,16 +205,17 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
 
     @Override
     public Void visitFunctionDefinition(FunctionDefinition functionDefinition) throws HaraldLangException {
-        // The function is visible in the outer scope, not just in the function itself.
-        scopes.define(functionDefinition.name(), functionDefinition);
-
         scopes.enter();
         for (var param : functionDefinition.parameters()) {
             param.accept(this);
         }
         functionDefinition.body().accept(this);
 
-        var locals = new LinkedHashSet<>(decl2slot.values());
+        // TODO what is locals supposed to be? how do we get it? decl2slot is too broad now that we have multiple function definitions in one name resolver pass
+//        var locals = scopes.getVariables();
+
+//        var locals = new LinkedHashSet<>(decl2slot.values());
+        var locals = new LinkedHashSet<VarSlot>();
         function2locals.put(functionDefinition, List.copyOf(locals));
 
         scopes.exit();
@@ -201,10 +225,6 @@ public class NameResolver implements ExpressionVisitor<Void>, StatementVisitor<V
 
     @Override
     public Void visitClassDefinition(ClassDefinition classDefinition) throws HaraldLangException {
-        // The class is visible in the outer scope, not just in the class itself.
-        scopes.define(classDefinition.name(), classDefinition);
-        scopes.define(classDefinition.name(), new HLClassType(classDefinition.name()));
-
         scopes.enter();
 
         for (var memberVariable : classDefinition.memberVariables()) {

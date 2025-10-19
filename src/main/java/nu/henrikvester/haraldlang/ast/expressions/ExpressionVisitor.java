@@ -12,4 +12,6 @@ public interface ExpressionVisitor<R> {
     R visitVar(Var expr) throws HaraldLangException;
 
     R visitNewExpression(NewExpression newExpression) throws HaraldLangException;
+
+    R visitFunctionCall(FunctionCall functionCall) throws HaraldLangException;
 }

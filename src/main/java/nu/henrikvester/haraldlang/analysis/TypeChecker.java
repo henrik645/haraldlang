@@ -58,6 +58,28 @@ public class TypeChecker implements StatementVisitor<Void>, ExpressionVisitor<HL
         return bindings.getType(newExpression.clazz());
     }
 
+    @Override
+    public HLType visitFunctionCall(FunctionCall functionCall) throws HaraldLangException {
+        // ensure that the argument types match the parameter types
+        var functionDefinition = bindings.getFunctionDefinition(functionCall.function());
+        if (functionDefinition == null) {
+            throw CompilerException.undeclaredFunction(functionCall.function());
+        }
+        if (functionDefinition.parameters().size() != functionCall.arguments().size()) {
+            throw CompilerException.argumentMismatch(functionDefinition.parameters().size(), functionCall);
+        }
+        for (var i = 0; i < functionCall.arguments().size(); i++) {
+            var argument = functionCall.arguments().get(i);
+            var argumentType = argument.accept(this);
+            var parameter = functionDefinition.parameters().get(i);
+            var parameterType = bindings.slot(parameter).type();
+            if (!argumentType.equals(parameterType)) {
+                throw CompilerException.typeMismatch(parameterType, argumentType, argument);
+            }
+        }
+        return null;
+    }
+
     private void assertType(HLType expected, Expression expr) throws HaraldLangException {
         var actual = expr.accept(this);
         if (!expected.equals(actual)) {

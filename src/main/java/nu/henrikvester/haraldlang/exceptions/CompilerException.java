@@ -1,9 +1,6 @@
 package nu.henrikvester.haraldlang.exceptions;
 
-import nu.henrikvester.haraldlang.ast.expressions.ClassNameUse;
-import nu.henrikvester.haraldlang.ast.expressions.Expression;
-import nu.henrikvester.haraldlang.ast.expressions.TypeUse;
-import nu.henrikvester.haraldlang.ast.expressions.Var;
+import nu.henrikvester.haraldlang.ast.expressions.*;
 import nu.henrikvester.haraldlang.ast.types.HLType;
 import nu.henrikvester.haraldlang.core.SourceLocation;
 
@@ -24,7 +21,16 @@ public class CompilerException extends HaraldLangException {
         return new CompilerException("Expected expression to have type " + expected.name() + ", but got " + actual.name(), offender.getLocation());
     }
 
+    public static CompilerException argumentMismatch(int expected, FunctionCall offender) {
+        var argumentWord = expected == 1 ? "argument" : "arguments";
+        return new CompilerException("Function `" + offender.function().name() + "` expects " + expected + " " + argumentWord + ", but here it is called with " + offender.arguments().size(), offender.getLocation());
+    }
+
     public static CompilerException undeclaredClass(ClassNameUse use) {
-        return new CompilerException("Failed to resolve class `" + use.name() + "`", use.location());
+        return new CompilerException("There is no class named `" + use.name() + "` in the current scope", use.location());
+    }
+
+    public static CompilerException undeclaredFunction(FunctionNameUse function) {
+        return new CompilerException("There is no function named `" + function.name() + "` in the current scope", function.location());
     }
 }
